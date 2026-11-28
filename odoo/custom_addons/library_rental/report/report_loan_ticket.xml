@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_loan_ticket_document">
+        <t t-foreach="docs" t-as="loan">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <h2>Квиток на видачу № <span t-field="loan.name"/></h2>
+                    <p>
+                        <strong>Читач: </strong>
+                        <span t-field="loan.member_name"/>
+                    </p>
+                    <p>
+                        <strong>Дата створення квитка: </strong>
+                        <span t-field="loan.ticket_date"/>
+                    </p>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Книга</th>
+                                <th>Дата видачі</th>
+                                <th>Повернути до</th>
+                                <th>Дата повернення</th>
+                                <th>Стан</th>
+                                <th>Сума штрафу</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="loan.line_ids" t-as="line">
+                                <td><span t-field="line.copy_id.book_id.name"/></td>
+                                <td><span t-field="line.loan_date"/></td>
+                                <td><span t-field="line.due_date"/></td>
+                                <td><span t-field="line.return_date"/></td>
+                                <td><span t-field="line.state"/></td>
+                                <td><span t-field="line.fine_amount"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="text-end">
+                        <strong>Загальна сума штрафу: </strong>
+                        <span t-field="loan.total_fine"/>
+                    </p>
+                    <div class="mt-5 row">
+                        <div class="col-6">
+                            <p>Підпис бібліотекаря: ____________________</p>
+                        </div>
+                        <div class="col-6">
+                            <p>Підпис читача: ____________________</p>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_loan_ticket">
+        <t t-call="web.html_container">
+            <t t-call="library_rental.report_loan_ticket_document"/>
+        </t>
+    </template>
+
+    <record id="action_report_loan_ticket" model="ir.actions.report">
+        <field name="name">Квиток на видачу</field>
+        <field name="model">library.loan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">library_rental.report_loan_ticket</field>
+        <field name="binding_model_id" ref="model_library_loan"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

@@ -6,6 +6,7 @@ class LibraryMember(models.Model):
     _name = "library.member"
     _description = "Library Member"
     _order = "name"
+    _rec_names_search = ["name", "card_number", "email"]
 
     name = fields.Char(related="partner_id.name", store=True, readonly=False)
     card_number = fields.Char(string="Номер читацького квитка", required=True)
@@ -24,24 +25,39 @@ class LibraryMember(models.Model):
         copy=False,
     )
     loan_ids = fields.One2many("library.loan", "member_id", string="Видачі")
+    unpaid_fine_total = fields.Float(
+        string="Загальний несплачений штраф",
+        compute="_compute_unpaid_fine_total",
+    )
+    total_fine = fields.Float(
+        string="Загальна сума штрафів",
+        compute="_compute_total_fine",
+    )
 
-    _sql_constraints = [
-        (
-            "library_member_card_number_uniq",
-            "unique(card_number)",
-            "Номер читацького квитка має бути унікальним.",
-        ),
-        (
-            "user_id_uniq",
-            "unique(user_id)",
-            "Цей користувач Odoo уже привʼязаний до іншого читача.",
-        ),
-        (
-            "partner_id_uniq",
-            "unique(partner_id)",
-            "Цей контакт уже привʼязаний до іншого читача.",
-        ),
-    ]
+    @api.depends("loan_ids.line_ids.unpaid_fine_amount")
+    def _compute_unpaid_fine_total(self):
+        for member in self:
+            member.unpaid_fine_total = sum(
+                member.loan_ids.mapped("line_ids.unpaid_fine_amount")
+            )
+
+    @api.depends("loan_ids.total_fine")
+    def _compute_total_fine(self):
+        for member in self:
+            member.total_fine = sum(member.loan_ids.mapped("total_fine"))
+
+    _card_number_unique = models.Constraint(
+        "UNIQUE(card_number)",
+        "Номер читацького квитка має бути унікальним.",
+    )
+    _user_unique = models.Constraint(
+        "UNIQUE(user_id)",
+        "Цей користувач Odoo уже привʼязаний до іншого читача.",
+    )
+    _partner_unique = models.Constraint(
+        "UNIQUE(partner_id)",
+        "Цей контакт уже привʼязаний до іншого читача.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):

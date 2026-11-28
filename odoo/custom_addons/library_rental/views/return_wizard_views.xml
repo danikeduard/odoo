@@ -6,7 +6,8 @@
         <field name="arch" type="xml">
             <form string="Оформити повернення">
                 <group>
-                    <field name="loan_id" readonly="1"/>
+                    <field name="loan_line_id" readonly="1"/>
+                    <field name="return_date"/>
                     <field name="condition_on_return"/>
                     <field name="notes"/>
                 </group>
@@ -22,5 +23,26 @@
         <field name="res_model">library.return.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+    </record>
+    <record id="view_library_batch_return_wizard_form" model="ir.ui.view">
+        <field name="name">library.batch.return.wizard.form</field>
+        <field name="model">library.batch.return.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Повернути вибрані книги">
+                <field name="line_ids">
+                    <list editable="bottom" create="false" delete="false">
+                        <field name="book_id"/>
+                        <field name="copy_id"/>
+                        <field name="member_id"/>
+                        <field name="condition_on_return"/>
+                        <field name="loan_line_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Підтвердити повернення" class="btn-primary"/>
+                    <button string="Скасувати" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
     </record>
 </odoo>

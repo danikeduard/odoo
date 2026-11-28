@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_library_circulation_wizard_form" model="ir.ui.view">
+        <field name="name">library.circulation.wizard.form</field>
+        <field name="model">library.circulation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Видача та повернення книг" create="false" delete="false">
+                <header>
+                    <button name="action_issue_all"
+                            type="object"
+                            string="Видати підготовлені книги"
+                            class="btn-primary"
+                            invisible="pending_issue_count == 0 or issue_block_message"/>
+                    <button name="action_return_all"
+                            type="object"
+                            string="Повернути всі книги читача"
+                            confirm="Повернути всі видані книги цього читача?"
+                            invisible="open_return_count == 0"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="member_id"
+                               placeholder="ПІБ, номер квитка або email"
+                               options="{'no_create': True}"/>
+                        <field name="unpaid_fine_total" readonly="1"/>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="not issue_block_message">
+                        <field name="issue_block_message" nolabel="1" readonly="1"/>
+                    </div>
+                    <field name="pending_issue_count" invisible="1"/>
+                    <field name="open_return_count" invisible="1"/>
+                    <separator string="Книги читача та нові видачі"/>
+                    <field name="line_ids" nolabel="1">
+                        <list editable="bottom"
+                              decoration-danger="state == 'overdue'"
+                              decoration-muted="state == 'returned'">
+                            <control>
+                                <create string="Додати книгу"/>
+                            </control>
+                            <field name="book_id"
+                                   placeholder="Знайти книгу за назвою"
+                                   options="{'no_create': True}"
+                                   readonly="loan_line_id"/>
+                            <field name="copy_id"
+                                   placeholder="Спочатку виберіть книгу"
+                                   domain="[('state', '=', 'available'), ('book_id', '=', book_id), ('id', 'not in', selected_copy_ids)]"
+                                   options="{'no_create': True}"
+                                   readonly="not book_id or availability_message or loan_line_id"/>
+                            <field name="selected_copy_ids" column_invisible="1"/>
+                            <field name="availability_message" readonly="1" optional="show"/>
+                            <field name="issue_date" readonly="loan_line_id"/>
+                            <field name="due_date" readonly="1"/>
+                            <field name="return_date" readonly="1"/>
+                            <field name="state" readonly="1"/>
+                            <field name="fine_amount" readonly="1"/>
+                            <button name="action_issue"
+                                    type="object"
+                                    string="Видати"
+                                    class="btn-primary"
+                                    invisible="loan_line_id or not book_id or not copy_id or issue_block_message"/>
+                            <button name="action_return"
+                                    type="object"
+                                    string="Повернути"
+                                    invisible="not loan_line_id or state not in ('issued', 'overdue')"/>
+                            <button name="action_remove_row"
+                                    type="object"
+                                    string="Видалити рядок"
+                                    class="btn-link"/>
+                            <field name="loan_line_id" column_invisible="1"/>
+                            <field name="wizard_id" column_invisible="1"/>
+                            <field name="issue_block_message" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_library_circulation" model="ir.actions.act_window">
+        <field name="name">Видача та повернення книг</field>
+        <field name="res_model">library.circulation.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_library_circulation_wizard_form"/>
+        <field name="target">current</field>
+    </record>
+</odoo>

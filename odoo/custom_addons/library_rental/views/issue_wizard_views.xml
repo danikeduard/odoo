@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_library_issue_wizard_form" model="ir.ui.view">
+        <field name="name">library.issue.wizard.form</field>
+        <field name="model">library.issue.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Видати кілька книг">
+                <group>
+                    <field name="member_id"/>
+                    <field name="loan_date"/>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="book_id"
+                                   domain="[('copy_ids.state', '=', 'available')]"
+                                   options="{'no_create': True}"/>
+                            <field name="copy_id"
+                                   domain="[('state', '=', 'available'), ('book_id', '=', book_id)]"
+                                   options="{'no_create': True}"/>
+                        </list>
+                    </field>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Оформити видачу" class="btn-primary"/>
+                    <button string="Скасувати" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_library_issue_wizard" model="ir.actions.act_window">
+        <field name="name">Видати книги</field>
+        <field name="res_model">library.circulation.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_library_circulation_wizard_form"/>
+        <field name="target">current</field>
+    </record>
+</odoo>

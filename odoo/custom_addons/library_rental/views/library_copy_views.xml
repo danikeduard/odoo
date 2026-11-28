@@ -5,8 +5,8 @@
         <field name="model">library.copy</field>
         <field name="arch" type="xml">
             <list decoration-success="state == 'available'" decoration-danger="state in ('lost', 'damaged')">
-                <field name="name"/>
                 <field name="book_id"/>
+                <field name="name"/>
                 <field name="state"/>
             </list>
         </field>
@@ -49,6 +49,7 @@
                 <field name="book_id"/>
                 <filter name="available" string="Доступні" domain="[('state', '=', 'available')]"/>
                 <filter name="loaned" string="Видані" domain="[('state', '=', 'loaned')]"/>
+                <filter name="reserved" string="Заброньовані" domain="[('state', '=', 'reserved')]"/>
                 <filter name="lost" string="Втрачені" domain="[('state', '=', 'lost')]"/>
                 <filter name="damaged" string="Пошкоджені" domain="[('state', '=', 'damaged')]"/>
                 <group name="group_by">

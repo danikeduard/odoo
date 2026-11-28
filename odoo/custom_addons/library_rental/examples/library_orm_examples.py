@@ -4,7 +4,7 @@
 Файл не створює власний ``env`` і не запускається як звичайний Python-скрипт.
 """
 
-from odoo import fields
+from odoo import Command, fields
 
 
 def find_books_by_author(env, author="Тарас Шевченко"):
@@ -26,7 +26,7 @@ def count_available_copies(env, book_name="Кобзар"):
     available_copies = copies.filtered(
         lambda copy: copy.state == "available"
         and not copy.loan_ids.filtered(
-            lambda loan: loan.state in ("active", "overdue")
+            lambda line: line.state in ("issued", "overdue")
         )
     )
     print("Книга:", book.name)
@@ -38,18 +38,18 @@ def count_available_copies(env, book_name="Кобзар"):
 def find_overdue_loans(env):
     """Знаходить активні видачі, дата повернення яких уже минула."""
     today = fields.Date.today()
-    overdue_loans = env["library.loan"].search(
+    overdue_loans = env["library.loan.line"].search(
         [
-            ("state", "=", "active"),
+            ("state", "=", "overdue"),
             ("due_date", "<", today),
         ]
     )
-    for loan in overdue_loans:
+    for line in overdue_loans:
         print(
-            loan.id,
-            loan.copy_id.display_name,
-            loan.member_id.display_name,
-            loan.due_date,
+            line.id,
+            line.copy_id.display_name,
+            line.member_id.display_name,
+            line.due_date,
         )
     return overdue_loans
 
@@ -59,7 +59,7 @@ def create_and_close_loan(env):
     copies = env["library.copy"].search([("state", "=", "available")])
     copy = copies.filtered(
         lambda item: not item.loan_ids.filtered(
-            lambda loan: loan.state in ("active", "overdue")
+            lambda loan: loan.state in ("issued", "overdue")
         )
     )[:1]
     member = env["library.member"].search([], limit=1)
@@ -70,16 +70,20 @@ def create_and_close_loan(env):
     today = fields.Date.today()
     loan = env["library.loan"].create(
         {
-            "copy_id": copy.id,
             "member_id": member.id,
             "loan_date": today,
+            "line_ids": [
+                Command.create({"copy_id": copy.id, "loan_date": today})
+            ],
         }
     )
-    print("Створена видача:", loan.id, loan.state, loan.copy_id.state)
+    line = loan.line_ids[:1]
+    print("Створений квиток:", loan.name, line.state, copy.state)
 
-    # Модель сама встановлює state=returned і повертає примірник у available.
-    loan.write({"return_date": today})
-    print("Закрита видача:", loan.id, loan.state, loan.copy_id.state)
+    # Дата сама не завершує видачу: повернення підтверджує окремий метод.
+    line.write({"return_date": today})
+    line.action_return()
+    print("Закритий квиток:", loan.name, line.state, copy.state)
     return loan
 
 

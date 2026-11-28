@@ -4,14 +4,22 @@
         <field name="name">library.loan.list</field>
         <field name="model">library.loan</field>
         <field name="arch" type="xml">
-            <list decoration-danger="state == 'overdue'" decoration-muted="state == 'returned'">
-                <field name="copy_id"/>
+            <list decoration-info="state == 'draft'"
+                  decoration-warning="state in ('issued', 'overdue')"
+                  decoration-success="state == 'returned'">
+                <header>
+                    <button name="action_open_batch_return_wizard"
+                            type="object"
+                            string="Повернути вибрані книги"
+                            groups="library_rental.group_library_librarian"
+                            class="btn-primary"/>
+                </header>
+                <field name="name"/>
                 <field name="member_id" groups="library_rental.group_library_librarian"/>
                 <field name="member_name" groups="library_rental.group_library_reader"/>
-                <field name="loan_date"/>
-                <field name="due_date"/>
-                <field name="return_date"/>
+                <field name="create_date"/>
                 <field name="state"/>
+                <field name="total_fine" sum="Загальна сума штрафів"/>
             </list>
         </field>
     </record>
@@ -19,21 +27,73 @@
         <field name="name">library.loan.form</field>
         <field name="model">library.loan</field>
         <field name="arch" type="xml">
-            <form>
+            <form string="Квиток на видачу книг">
                 <header>
-                    <button name="action_restore_active" type="object" string="Відновити як активну" groups="library_rental.group_library_librarian" invisible="state != 'returned'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="active,overdue,returned"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,issued,overdue,returned"/>
+                    <button name="%(action_report_loan_ticket)d" type="action" string="Друк квитка" class="btn-secondary"/>
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
                     <group>
-                        <field name="copy_id" readonly="state != 'active' and state != 'overdue'"/>
-                        <field name="member_id" groups="library_rental.group_library_librarian"/>
-                        <field name="member_name" groups="library_rental.group_library_reader"/>
-                        <field name="loan_date"/>
-                        <field name="due_date"/>
-                        <field name="return_date" readonly="state == 'returned'"/>
-                        <field name="fine_amount" readonly="1"/>
+                        <group>
+                            <field name="ticket_date" string="Дата створення квитка" readonly="1"/>
+                            <field name="total_fine" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="member_id" groups="library_rental.group_library_librarian" options="{'no_create': True}" readonly="id"/>
+                            <field name="member_name" groups="library_rental.group_library_reader"/>
+                        </group>
                     </group>
+                    <separator string="Книги квитка"/>
+                    <field name="line_ids" nolabel="1">
+                        <list editable="bottom" delete="false"
+                              decoration-danger="state == 'overdue'"
+                              decoration-warning="state == 'returned_late'"
+                              decoration-success="state == 'issued'"
+                              decoration-info="state == 'returned'">
+                            <control>
+                                <create string="Додати книгу"/>
+                            </control>
+                            <field name="copy_id"
+                                   domain="[('state', '=', 'available')]"
+                                   options="{'no_create': True}"
+                                   readonly="id"/>
+                            <field name="loan_date" readonly="state in ('returned', 'returned_late')"/>
+                            <field name="due_date" readonly="1"/>
+                            <field name="return_date" readonly="is_returned"/>
+                            <field name="is_returned" column_invisible="1"/>
+                            <field name="state"
+                                   widget="badge"
+                                   decoration-success="state == 'issued'"
+                                   decoration-info="state == 'returned'"
+                                   decoration-danger="state == 'overdue'"
+                                   decoration-warning="state == 'returned_late'"/>
+                            <field name="fine_amount" readonly="1"/>
+                            <field name="fine_paid" groups="library_rental.group_library_librarian"/>
+                            <button name="action_return"
+                                    type="object"
+                                    string="Повернено"
+                                    icon="fa-check"
+                                    groups="library_rental.group_library_librarian"
+                                    class="btn-primary"
+                                    invisible="is_returned"/>
+                            <button name="action_cancel_return"
+                                    type="object"
+                                    string="Скасувати повернення"
+                                    icon="fa-undo"
+                                    groups="library_rental.group_library_librarian"
+                                    invisible="not is_returned"/>
+                            <button name="action_open_extend_wizard"
+                                    type="object"
+                                    string="Продовжити"
+                                    icon="fa-calendar-plus-o"
+                                    groups="library_rental.group_library_librarian"
+                                    invisible="is_returned"/>
+                            <field name="loan_id" column_invisible="1"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>
@@ -43,30 +103,30 @@
         <field name="model">library.loan</field>
         <field name="arch" type="xml">
             <search>
-                <field name="copy_id"/>
+                <field name="name"/>
                 <field name="member_id" groups="library_rental.group_library_librarian"/>
                 <field name="member_name" groups="library_rental.group_library_reader"/>
-                <field name="loan_date"/>
-                <field name="due_date"/>
-                <filter name="active" string="Активні" domain="[('state', '=', 'active')]"/>
-                <filter name="overdue" string="Прострочені" domain="[('state', '=', 'overdue')]"/>
-                <filter name="returned" string="Повернені" domain="[('state', '=', 'returned')]"/>
+                <field name="create_date"/>
+                <filter name="draft" string="Чернетки" domain="[('state', '=', 'draft')]"/>
+                <filter name="issued" string="Книги видані" domain="[('state', '=', 'issued')]"/>
+                <filter name="overdue" string="Є прострочення" domain="[('state', '=', 'overdue')]"/>
+                <filter name="returned" string="Усі книги повернені" domain="[('state', '=', 'returned')]"/>
                 <group name="group_by">
                     <filter name="group_member" string="Читачем" groups="library_rental.group_library_librarian" domain="[]" context="{'group_by': 'member_id'}"/>
                     <filter name="group_state" string="Станом" domain="[]" context="{'group_by': 'state'}"/>
-                    <filter name="group_loan_date" string="Датою видачі" domain="[]" context="{'group_by': 'loan_date'}"/>
+                    <filter name="group_create_date" string="Датою створення" domain="[]" context="{'group_by': 'create_date:day'}"/>
                 </group>
             </search>
         </field>
     </record>
     <record id="action_library_loan" model="ir.actions.act_window">
-        <field name="name">Видачі</field>
+        <field name="name">Квитки на видачу</field>
         <field name="res_model">library.loan</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_library_loan_search"/>
     </record>
     <record id="action_library_my_loans" model="ir.actions.act_window">
-        <field name="name">Мої видачі</field>
+        <field name="name">Мої квитки</field>
         <field name="res_model">library.loan</field>
         <field name="view_mode">list,form</field>
         <field name="group_ids" eval="[(6, 0, [ref('library_rental.group_library_reader')])]"/>
@@ -76,14 +136,12 @@
         <field name="name">library.loan.list.reader</field>
         <field name="model">library.loan</field>
         <field name="arch" type="xml">
-            <list create="false" delete="false"
-                  decoration-danger="state == 'overdue'" decoration-muted="state == 'returned'">
-                <field name="copy_id"/>
+            <list create="false" delete="false">
+                <field name="name"/>
                 <field name="member_name"/>
-                <field name="loan_date"/>
-                <field name="due_date"/>
-                <field name="return_date"/>
+                <field name="create_date"/>
                 <field name="state"/>
+                <field name="total_fine" sum="Загальна сума штрафів" readonly="1"/>
             </list>
         </field>
     </record>
@@ -93,17 +151,33 @@
         <field name="arch" type="xml">
             <form create="false" delete="false">
                 <header>
-                    <field name="state" widget="statusbar" statusbar_visible="active,overdue,returned"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,issued,overdue,returned"/>
+                    <button name="%(action_report_loan_ticket)d" type="action" string="Друк квитка" class="btn-secondary"/>
                 </header>
                 <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
                     <group>
-                        <field name="copy_id"/>
-                        <field name="member_name"/>
-                        <field name="loan_date"/>
-                        <field name="due_date"/>
-                        <field name="return_date"/>
-                        <field name="fine_amount" readonly="1"/>
+                        <group>
+                            <field name="ticket_date" string="Дата створення квитка" readonly="1"/>
+                            <field name="total_fine" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="member_name"/>
+                        </group>
                     </group>
+                    <field name="line_ids" readonly="1">
+                        <list create="false" delete="false"
+                              decoration-danger="state == 'overdue'"
+                              decoration-warning="state == 'returned_late'">
+                            <field name="copy_id"/>
+                            <field name="loan_date"/>
+                            <field name="due_date"/>
+                            <field name="return_date"/>
+                            <field name="state" widget="badge"/>
+                            <field name="fine_amount"/>
+                            <field name="loan_id" column_invisible="1"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>

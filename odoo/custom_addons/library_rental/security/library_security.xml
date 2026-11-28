@@ -36,4 +36,18 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_library_librarian'))]"/>
     </record>
+
+    <record id="rule_library_loan_line_reader" model="ir.rule">
+        <field name="name">Читач бачить рядки лише своїх квитків</field>
+        <field name="model_id" ref="model_library_loan_line"/>
+        <field name="domain_force">['|', ('loan_id.member_id.user_id', '=', user.id), ('loan_id.member_id.partner_id', '=', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_library_reader'))]"/>
+    </record>
+
+    <record id="rule_library_loan_line_librarian" model="ir.rule">
+        <field name="name">Бібліотекар бачить усі рядки квитків</field>
+        <field name="model_id" ref="model_library_loan_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_library_librarian'))]"/>
+    </record>
 </odoo>

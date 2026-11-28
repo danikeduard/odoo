@@ -1,10 +1,7 @@
 import logging
-from datetime import timedelta
 
-from psycopg2.errors import UniqueViolation
-
-from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo import Command, api, fields, models, _
+from odoo.exceptions import UserError, ValidationError
 
 
 _logger = logging.getLogger(__name__)
@@ -12,257 +9,233 @@ _logger = logging.getLogger(__name__)
 
 class LibraryLoan(models.Model):
     _name = "library.loan"
-    _description = "Library Loan"
-    _order = "loan_date desc, id desc"
+    _description = "Library Loan Ticket"
+    _order = "create_date desc, id desc"
 
     LOAN_PERIOD_DAYS = 14
     FINE_RATE_PER_DAY = 5.0
 
-    copy_id = fields.Many2one("library.copy", string="Примірник", required=True, ondelete="restrict")
-    member_id = fields.Many2one("library.member", string="Читач", required=True, ondelete="restrict")
-    member_name = fields.Char(related="member_id.name", string="Читач")
+    name = fields.Char(
+        string="Номер квитка",
+        required=True,
+        readonly=True,
+        copy=False,
+        default=lambda self: self.env["ir.sequence"].next_by_code("library.loan") or _("Новий"),
+    )
+    member_id = fields.Many2one(
+        "library.member",
+        string="Читач",
+        required=True,
+        ondelete="restrict",
+        index=True,
+    )
+    member_name = fields.Char(related="member_id.name", string="ПІБ читача")
+    ticket_date = fields.Date(
+        string="Дата створення квитка",
+        compute="_compute_ticket_date",
+        default=fields.Date.context_today,
+        readonly=True,
+    )
     loan_date = fields.Date(
-        string="Дата видачі",
+        string="Дата видачі за замовчуванням",
         required=True,
         default=fields.Date.context_today,
     )
-    due_date = fields.Date(
-        string="Планова дата повернення",
-        compute="_compute_due_date",
+    line_ids = fields.One2many(
+        "library.loan.line",
+        "loan_id",
+        string="Книги квитка",
+        copy=False,
+    )
+    total_fine = fields.Float(
+        string="Загальна сума штрафу",
+        compute="_compute_total_fine",
         store=True,
     )
-    return_date = fields.Date(string="Фактична дата повернення")
-    fine_amount = fields.Float(
-        string="Сума штрафу",
-        compute="_compute_fine_amount",
+    unpaid_fine_total = fields.Float(
+        string="Несплачений штраф за квитком",
+        compute="_compute_unpaid_fine_total",
         store=True,
-    )
-    is_overdue = fields.Boolean(
-        string="Прострочена",
-        compute="_compute_is_overdue",
     )
     state = fields.Selection(
         [
-            ("active", "Активна"),
-            ("overdue", "Прострочена"),
-            ("returned", "Повернена"),
+            ("draft", "Чернетка"),
+            ("issued", "Книги видані"),
+            ("overdue", "Є прострочені книги"),
+            ("returned", "Усі книги повернені"),
         ],
-        string="Стан",
-        required=True,
-        default="active",
-        readonly=True,
+        string="Стан квитка",
+        compute="_compute_state",
+        store=True,
     )
 
-    @api.depends("loan_date")
-    def _compute_due_date(self):
-        for rec in self:
-            if rec.loan_date:
-                rec.due_date = rec.loan_date + timedelta(
-                    days=self.LOAN_PERIOD_DAYS
-                )
+    # These hidden compatibility fields hold old loan data until the ORM
+    # post-migration moves it into library.loan.line and clears the values.
+    copy_id = fields.Many2one(
+        "library.copy",
+        string="Старий примірник (міграція)",
+        ondelete="restrict",
+        readonly=True,
+        copy=False,
+        groups="base.group_no_one",
+    )
+    return_date = fields.Date(
+        string="Стара дата повернення (міграція)",
+        readonly=True,
+        copy=False,
+        groups="base.group_no_one",
+    )
+    fine_paid = fields.Boolean(
+        string="Старий стан сплати штрафу (міграція)",
+        readonly=True,
+        copy=False,
+        groups="base.group_no_one",
+    )
+
+    @api.depends("line_ids.fine_amount")
+    def _compute_total_fine(self):
+        for loan in self:
+            loan.total_fine = sum(loan.line_ids.mapped("fine_amount"))
+
+    @api.depends("line_ids.unpaid_fine_amount")
+    def _compute_unpaid_fine_total(self):
+        for loan in self:
+            loan.unpaid_fine_total = sum(loan.line_ids.mapped("unpaid_fine_amount"))
+
+    @api.depends("create_date")
+    def _compute_ticket_date(self):
+        for loan in self:
+            loan.ticket_date = (
+                fields.Date.context_today(loan, timestamp=loan.create_date)
+                if loan.create_date
+                else fields.Date.context_today(loan)
+            )
+
+    @api.depends("line_ids.is_returned", "line_ids.state")
+    def _compute_state(self):
+        for loan in self:
+            lines = loan.line_ids
+            if not lines:
+                loan.state = "draft"
+            elif all(line.is_returned for line in lines):
+                loan.state = "returned"
+            elif any(line.state == "overdue" for line in lines):
+                loan.state = "overdue"
             else:
-                rec.due_date = False
-
-    @api.depends("due_date", "return_date")
-    def _compute_fine_amount(self):
-        for rec in self:
-            rec.fine_amount = (
-                (rec.return_date - rec.due_date).days * self.FINE_RATE_PER_DAY
-                if rec.return_date and rec.due_date and rec.return_date > rec.due_date
-                else 0.0
-            )
-
-    @api.depends("state", "due_date")
-    def _compute_is_overdue(self):
-        for rec in self:
-            today = fields.Date.context_today(rec)
-            rec.is_overdue = bool(
-                rec.state in ("active", "overdue")
-                and rec.due_date
-                and rec.due_date < today
-            )
-
-    @api.onchange("copy_id")
-    def _onchange_copy_id(self):
-        if not self.copy_id:
-            return
-        other_active_loan = self.search(
-            [
-                ("copy_id", "=", self.copy_id.id),
-                ("state", "in", ["active", "overdue"]),
-                ("id", "!=", self._origin.id),
-            ],
-            limit=1,
-        )
-        if other_active_loan:
-            return {
-                "warning": {
-                    "title": _("Попередження"),
-                    "message": _(
-                        "Для вибраного примірника вже існує інша активна видача."
-                    ),
-                }
-            }
-
-    def init(self):
-        self.env.cr.execute(
-            """
-            CREATE UNIQUE INDEX IF NOT EXISTS library_loan_open_copy_uniq
-            ON library_loan (copy_id)
-            WHERE state IN ('active', 'overdue')
-            """
-        )
+                loan.state = "issued"
 
     @api.model_create_multi
     def create(self, vals_list):
-        loans = self.env[self._name]
+        prepared_vals_list = []
         for incoming_vals in vals_list:
             vals = dict(incoming_vals)
-            vals["state"] = "active"
-            copy = self.env["library.copy"].browse(vals.get("copy_id")).exists()
-            if len(copy) != 1:
-                raise ValidationError(
-                    _("Видача має посилатися на один існуючий примірник.")
-                )
-            self.env.cr.execute(
-                "SELECT id FROM library_copy WHERE id = %s FOR UPDATE", (copy.id,)
-            )
-            if copy.state != "available" or self.search_count(
-                [("copy_id", "=", copy.id), ("state", "in", ["active", "overdue"])]
-            ):
-                raise ValidationError(
-                    _("Цей примірник уже виданий або недоступний для видачі.")
-                )
-            try:
-                with self.env.cr.savepoint():
-                    loan = super(LibraryLoan, self).create(vals)
-            except UniqueViolation as error:
-                if error.diag.constraint_name != "library_loan_open_copy_uniq":
-                    raise
-                raise ValidationError(
-                    _("Цей примірник уже має активну видачу.")
-                ) from error
-            copy.with_context(library_rental_sync=True).write({"state": "loaned"})
-            loans |= loan
-        self._update_overdue_state()
-        return loans
+            if not vals.get("name") or vals["name"] in ("New", _("Новий")):
+                vals["name"] = self.env["ir.sequence"].next_by_code("library.loan") or _("Новий")
+            prepared_vals_list.append(vals)
+        return super().create(prepared_vals_list)
 
     def write(self, vals):
-        if "copy_id" in vals and any(vals["copy_id"] != loan.copy_id.id for loan in self):
-            raise ValidationError(_("Не можна змінити примірник в історії видачі."))
-        if "state" in vals and not self.env.context.get("library_rental_sync"):
-            raise ValidationError(
-                _("Стан видачі змінюється автоматично датами або поверненням.")
+        if "member_id" in vals and any(self.mapped("line_ids")):
+            raise UserError(_("Не можна змінити читача квитка після додавання книг."))
+        if "loan_date" in vals and any(self.mapped("line_ids")):
+            raise UserError(
+                _("Не можна змінити дату видачі квитка після додавання книг. Змініть дату в рядку книги.")
             )
-        for loan in self:
-            loan_date = fields.Date.to_date(vals.get("loan_date", loan.loan_date))
-            return_date = fields.Date.to_date(vals.get("return_date", loan.return_date))
-            today = fields.Date.context_today(loan)
-            if return_date and loan_date and return_date < loan_date:
-                raise ValidationError(
-                    _("Фактична дата повернення не може бути раніше дати видачі.")
-                )
-            if return_date and loan.state in ("active", "overdue") and return_date > today:
-                raise ValidationError(
-                    _("Фактична дата повернення не може бути в майбутньому.")
-                )
-        if "return_date" in vals:
-            vals = dict(vals)
-            vals["state"] = "returned" if vals["return_date"] else "active"
-        result = super().write(vals)
-        if vals.get("state") == "returned":
-            for loan in self:
-                loan.copy_id.with_context(library_rental_sync=True).write({"state": "available"})
-        if (
-            not self.env.context.get("library_rental_sync")
-            and {"loan_date", "return_date"} & vals.keys()
-        ):
-            self._update_overdue_state()
-        return result
+        return super().write(vals)
 
     def unlink(self):
-        if any(loan.state in ("active", "overdue") for loan in self):
-            raise ValidationError(_("Не можна видалити активну або прострочену видачу."))
+        if any(self.mapped("line_ids")):
+            raise UserError(_("Не можна видалити квиток, у якому є книги."))
         return super().unlink()
 
-    def action_restore_active(self):
-        self.ensure_one()
-        self.write({"return_date": False})
-        return True
+    def action_open_batch_return_wizard(self):
+        lines = self.mapped("line_ids").filtered(
+            lambda line: line.state in ("issued", "overdue")
+        )
+        if not lines:
+            raise UserError(_("У вибраних квитках немає книг для повернення."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Повернути вибрані книги"),
+            "res_model": "library.batch.return.wizard",
+            "view_mode": "form",
+            "view_id": self.env.ref(
+                "library_rental.view_library_batch_return_wizard_form"
+            ).id,
+            "target": "new",
+            "context": {
+                "default_line_ids": [
+                    (0, 0, {"loan_line_id": line.id}) for line in lines
+                ]
+            },
+        }
 
     @api.model
     def _update_overdue_state(self):
-        today = fields.Date.context_today(self)
-        open_loans = self.search(
-            [
-                ("state", "in", ["active", "overdue"]),
-                ("return_date", "=", False),
-            ]
-        )
-        overdue_loans = open_loans.filtered(
-            lambda loan: loan.due_date and loan.due_date < today
-        )
-        active_loans = open_loans - overdue_loans
-        if overdue_loans:
-            overdue_loans.with_context(library_rental_sync=True).write(
-                {"state": "overdue"}
-            )
-        if active_loans:
-            active_loans.with_context(library_rental_sync=True).write(
-                {"state": "active"}
-            )
+        return self.env["library.loan.line"]._cron_check_overdue_lines()
 
     @api.model
     def _cron_check_overdue_loans(self):
-        overdue = self.search(
-            [
-                ("state", "in", ["active", "overdue"]),
-                ("due_date", "<", fields.Date.today()),
-            ]
+        return self.env["library.loan.line"]._cron_check_overdue_lines()
+
+    @api.model
+    def get_available_copies(self, book_id):
+        copies = self.env["library.copy"].search(
+            [("book_id", "=", book_id), ("state", "=", "available")]
         )
-        for loan in overdue:
-            try:
-                with self.env.cr.savepoint():
-                    loan.with_context(library_rental_sync=True).write(
-                        {"state": "overdue"}
-                    )
-                    _logger.warning(
-                        "Термін повернення прострочено для видачі %s.",
-                        loan.id,
-                    )
-            except Exception:
-                _logger.exception("Не вдалося обробити видачу %s", loan.id)
-                continue
-        _logger.info("Перевірено прострочених видач: %s", len(overdue))
+        return [
+            {
+                "id": copy.id,
+                "serial_number": copy.name,
+                "display_name": copy.display_name,
+            }
+            for copy in copies
+        ]
 
-    @api.constrains("copy_id", "state")
-    def _check_active_copy_loan(self):
-        for rec in self:
-            if not rec.copy_id or rec.state not in ("active", "overdue"):
-                continue
-            if self.search_count(
-                [
-                    ("copy_id", "=", rec.copy_id.id),
-                    ("state", "in", ["active", "overdue"]),
-                    ("id", "!=", rec.id),
-                ]
-            ):
-                raise ValidationError(
-                    _("Цей примірник уже має активну видачу.")
-                )
+    @api.model
+    def get_member_unpaid_fine_total(self, member_id):
+        member = self.env["library.member"].browse(member_id).exists()
+        return member.unpaid_fine_total if member else 0.0
 
-    @api.constrains("loan_date", "due_date")
-    def _check_due_date(self):
-        for rec in self:
-            if rec.loan_date and rec.due_date and rec.due_date <= rec.loan_date:
-                raise ValidationError(
-                    _("Планова дата повернення має бути пізніше дати видачі.")
-                )
+    @api.model
+    def issue_copy(self, member_id, copy_id, issue_date=None):
+        issue_date = issue_date or fields.Date.context_today(self)
+        loan = self.create(
+            {
+                "member_id": member_id,
+                "loan_date": issue_date,
+                "line_ids": [
+                    Command.create({"copy_id": copy_id, "loan_date": issue_date})
+                ],
+            }
+        )
+        line = loan.line_ids[:1]
+        return {
+            "loan_id": loan.id,
+            "loan_line_id": line.id,
+            "due_date": fields.Date.to_string(line.due_date),
+        }
 
-    @api.constrains("loan_date", "return_date")
-    def _check_return_date(self):
-        for rec in self:
-            if rec.loan_date and rec.return_date and rec.return_date < rec.loan_date:
-                raise ValidationError(
-                    _("Фактична дата повернення не може бути раніше дати видачі.")
-                )
+    @api.model
+    def return_copy(self, loan_id, return_date=None):
+        loan = self.browse(loan_id).exists()
+        if len(loan) != 1:
+            raise ValidationError(_("Квиток не знайдено."))
+        lines = loan.line_ids.filtered(lambda line: line.state in ("issued", "overdue"))
+        if len(lines) != 1:
+            raise ValidationError(
+                _("Для повернення виберіть конкретний рядок книги в квитку.")
+            )
+        lines.write({"return_date": return_date or fields.Date.today()})
+        lines.action_return()
+        return {
+            "loan_id": loan.id,
+            "loan_line_id": lines.id,
+            "return_date": fields.Date.to_string(lines.return_date),
+            "fine_amount": lines.fine_amount,
+            "unpaid_fine_total": loan.member_id.unpaid_fine_total,
+        }
+
+    @api.model
+    def _cron_check_overdue_lines(self):
+        return self.env["library.loan.line"]._cron_check_overdue_lines()

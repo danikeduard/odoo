@@ -24,16 +24,16 @@
                         <field name="card_number"/>
                         <field name="email"/>
                         <field name="phone"/>
+                        <field name="unpaid_fine_total" readonly="1" groups="library_rental.group_library_librarian"/>
                     </group>
                     <notebook>
                         <page string="Видачі">
                             <field name="loan_ids">
                                 <list>
-                                    <field name="copy_id"/>
-                                    <field name="loan_date"/>
-                                    <field name="due_date"/>
-                                    <field name="return_date"/>
+                                    <field name="name"/>
+                                    <field name="create_date"/>
                                     <field name="state"/>
+                                    <field name="total_fine"/>
                                 </list>
                             </field>
                         </page>

@@ -5,21 +5,29 @@
             <t t-call="web.external_layout">
                 <div class="page">
                     <h2>Історія видач читача: <span t-field="member.name"/></h2>
+                    <p>
+                        <strong>Загальна сума штрафів: </strong>
+                        <span t-field="member.total_fine"/>
+                    </p>
                     <table class="table table-sm">
                         <thead>
                             <tr>
                                 <th>Книга</th>
                                 <th>Дата видачі</th>
+                                <th>Повернути до</th>
                                 <th>Дата повернення</th>
-                                <th>Стан</th>
+                                <th>Статус</th>
+                                <th>Сума штрафу</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr t-foreach="member.loan_ids" t-as="loan">
-                                <td><span t-field="loan.copy_id.book_id.name"/></td>
-                                <td><span t-field="loan.loan_date"/></td>
-                                <td><span t-field="loan.return_date"/></td>
-                                <td><span t-field="loan.state"/></td>
+                            <tr t-foreach="member.loan_ids.mapped('line_ids')" t-as="line">
+                                <td><span t-field="line.copy_id.book_id.name"/></td>
+                                <td><span t-field="line.loan_date"/></td>
+                                <td><span t-field="line.due_date"/></td>
+                                <td><span t-field="line.return_date"/></td>
+                                <td><span t-field="line.state"/></td>
+                                <td><span t-field="line.fine_amount"/></td>
                             </tr>
                         </tbody>
                     </table>

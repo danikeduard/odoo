@@ -9,6 +9,7 @@
                 <field name="author"/>
                 <field name="isbn"/>
                 <field name="publish_year"/>
+                <field name="available_copy_count"/>
                 <field name="copy_ids" widget="many2many_tags"/>
             </list>
         </field>
@@ -24,6 +25,7 @@
                         <field name="author"/>
                         <field name="isbn"/>
                         <field name="publish_year"/>
+                        <field name="available_copy_count" readonly="1"/>
                     </group>
                     <notebook>
                         <page string="Примірники">
