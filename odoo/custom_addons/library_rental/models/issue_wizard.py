@@ -69,6 +69,7 @@ class LibraryIssueWizardLine(models.TransientModel):
 
     wizard_id = fields.Many2one(
         "library.issue.wizard",
+        string="Майстер видачі",
         required=True,
         ondelete="cascade",
     )

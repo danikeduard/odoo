@@ -6,10 +6,10 @@
         <field name="arch" type="xml">
             <form string="Оформити повернення">
                 <group>
-                    <field name="loan_line_id" readonly="1"/>
+                    <field name="loan_line_id" string="Рядок квитка" readonly="1"/>
                     <field name="return_date"/>
-                    <field name="condition_on_return"/>
-                    <field name="notes"/>
+                    <field name="condition_on_return" string="Стан примірника"/>
+                    <field name="notes" string="Примітки"/>
                 </group>
                 <footer>
                     <button name="action_confirm" type="object" string="Підтвердити повернення" class="btn-primary"/>
@@ -35,7 +35,7 @@
                         <field name="copy_id"/>
                         <field name="member_id"/>
                         <field name="condition_on_return"/>
-                        <field name="loan_line_id" column_invisible="1"/>
+                        <field name="loan_line_id" string="Рядок квитка" column_invisible="1"/>
                     </list>
                 </field>
                 <footer>

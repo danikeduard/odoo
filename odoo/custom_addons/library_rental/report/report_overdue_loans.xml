@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_overdue_loans" model="report.paperformat">
+        <field name="name">Overdue loans - A4 landscape</field>
+        <field name="default" eval="False"/>
+        <field name="disable_shrinking" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">35</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_spacing">22</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="report_overdue_loans_document">
+        <t t-call="library_rental.external_layout_library">
+            <div class="page">
+                <t t-set="today_date" t-value="context_timestamp(datetime.datetime.now()).date()"/>
+                <t t-set="overdue_lines" t-value="docs.filtered(lambda l: not l.is_returned and l.due_date and l.due_date &lt; today_date).sorted(key=lambda l: l.overdue_days, reverse=True)"/>
+                <h2 class="mb-2">Прострочені видачі</h2>
+                <p class="mb-3">
+                    <strong>Дата формування: </strong>
+                    <span t-out="today_date.strftime('%d.%m.%Y')"/>
+                </p>
+                <t t-if="overdue_lines">
+                    <table class="table table-sm" style="width:100%; table-layout:fixed;">
+                        <colgroup>
+                            <col style="width:4%;"/>
+                            <col style="width:16%;"/>
+                            <col style="width:13%;"/>
+                            <col style="width:23%;"/>
+                            <col style="width:13%;"/>
+                            <col style="width:11%;"/>
+                            <col style="width:10%;"/>
+                            <col style="width:10%;"/>
+                        </colgroup>
+                        <thead style="display: table-header-group;">
+                            <tr style="page-break-inside: avoid;">
+                                <th style="width:4%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">№</th>
+                                <th style="width:16%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Читач</th>
+                                <th style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Телефон</th>
+                                <th style="width:23%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Книга</th>
+                                <th style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Квиток</th>
+                                <th style="width:11%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Повернути до</th>
+                                <th style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Днів прострочення</th>
+                                <th style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Штраф</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="overdue_lines" t-as="line" style="page-break-inside: avoid;">
+                                <td style="width:4%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="line_index + 1"/></td>
+                                <td style="width:16%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.member_name"/></td>
+                                <td style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="line.member_phone or ''"/></td>
+                                <td style="width:23%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.copy_id.book_id.name"/></td>
+                                <td style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.loan_id.name"/></td>
+                                <td style="width:11%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.due_date"/></td>
+                                <td style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.overdue_days"/></td>
+                                <td style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.fine_amount"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <t t-set="total_fine" t-value="sum(overdue_lines.mapped('fine_amount'))"/>
+                    <p class="mt-3 mb-0">
+                        <strong>Всього прострочених книг: </strong><span t-out="len(overdue_lines)"/>
+                        <span class="ms-3"><strong>Загальна сума штрафів: </strong><span t-out="'%.2f' % total_fine"/></span>
+                    </p>
+                </t>
+                <p t-else="" class="mb-0">Даних немає</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_overdue_loans">
+        <t t-call="web.html_container">
+            <t t-call="library_rental.report_overdue_loans_document"/>
+        </t>
+    </template>
+
+    <record id="action_report_overdue_loans" model="ir.actions.report">
+        <field name="name">Прострочені видачі</field>
+        <field name="model">library.loan.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">library_rental.report_overdue_loans</field>
+        <field name="report_file">library_rental.report_overdue_loans</field>
+        <field name="binding_model_id" ref="model_library_loan_line"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_overdue_loans"/>
+    </record>
+
+    <record id="action_server_report_overdue_loans_all" model="ir.actions.server">
+        <field name="name">Прострочені видачі</field>
+        <field name="model_id" ref="model_library_loan_line"/>
+        <field name="state">code</field>
+        <field name="code">
+today = datetime.date.today()
+lines = env['library.loan.line'].search([('is_returned', '=', False), ('due_date', '&lt;', today)])
+action = env.ref('library_rental.action_report_overdue_loans').report_action(lines)
+        </field>
+    </record>
+
+    <menuitem id="menu_library_reports" name="Звіти" parent="menu_library_root" groups="library_rental.group_library_librarian" sequence="70"/>
+    <menuitem id="menu_library_report_overdue_loans" name="Прострочені видачі" parent="menu_library_reports" action="action_server_report_overdue_loans_all" groups="library_rental.group_library_librarian" sequence="10"/>
+</odoo>

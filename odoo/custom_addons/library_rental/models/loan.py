@@ -9,7 +9,7 @@ _logger = logging.getLogger(__name__)
 
 class LibraryLoan(models.Model):
     _name = "library.loan"
-    _description = "Library Loan Ticket"
+    _description = "Квиток на видачу"
     _order = "create_date desc, id desc"
 
     LOAN_PERIOD_DAYS = 14
@@ -46,6 +46,11 @@ class LibraryLoan(models.Model):
         "loan_id",
         string="Книги квитка",
         copy=False,
+    )
+    line_count = fields.Integer(
+        string="Кількість книг",
+        compute="_compute_line_count",
+        store=False,
     )
     total_fine = fields.Float(
         string="Загальна сума штрафу",
@@ -96,6 +101,11 @@ class LibraryLoan(models.Model):
     def _compute_total_fine(self):
         for loan in self:
             loan.total_fine = sum(loan.line_ids.mapped("fine_amount"))
+
+    @api.depends("line_ids")
+    def _compute_line_count(self):
+        for loan in self:
+            loan.line_count = len(loan.line_ids)
 
     @api.depends("line_ids.unpaid_fine_amount")
     def _compute_unpaid_fine_total(self):

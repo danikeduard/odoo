@@ -42,6 +42,59 @@
             </form>
         </field>
     </record>
+    <record id="view_library_member_form_loans" model="ir.ui.view">
+        <field name="name">library.member.form.loans</field>
+        <field name="model">library.member</field>
+        <field name="inherit_id" ref="view_library_member_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet/*[1]" position="before">
+                <div name="button_box" class="oe_button_box">
+                    <button name="action_view_active_loans"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-book"
+                            groups="library_rental.group_library_librarian,library_rental.group_library_reader">
+                        <field name="active_loan_count" widget="statinfo" string="Активні квитки"/>
+                    </button>
+                    <button name="action_view_report_history"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-file-pdf-o"
+                            groups="library_rental.group_library_librarian">
+                        <field name="report_history_count" widget="statinfo" string="Історія звітів"/>
+                    </button>
+                </div>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[field[@name='loan_ids']]" position="before">
+                <page string="Активні квитки" name="active_loans">
+                    <field name="active_loan_ids"
+                           nolabel="1"
+                           readonly="1"
+                           invisible="active_loan_count == 0">
+                        <list create="0" delete="0" default_order="create_date desc, id desc" open_form_view="True">
+                            <field name="name"/>
+                            <field name="ticket_date" string="Дата створення"/>
+                            <field name="line_count" string="К-сть книг"/>
+                            <field name="total_fine" string="Загальний штраф"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//form/sheet/notebook/page[field[@name='loan_ids']]" position="replace">
+                <page string="Історія квитків" name="loan_history">
+                    <field name="loan_ids" readonly="1">
+                        <list create="0" delete="0" default_order="create_date desc, id desc" open_form_view="True">
+                            <field name="name"/>
+                            <field name="ticket_date" string="Дата створення"/>
+                            <field name="line_count" string="К-сть книг"/>
+                            <field name="total_fine" string="Загальний штраф"/>
+                            <field name="state" string="Статус квитка"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
     <record id="view_library_member_search" model="ir.ui.view">
         <field name="name">library.member.search</field>
         <field name="model">library.member</field>

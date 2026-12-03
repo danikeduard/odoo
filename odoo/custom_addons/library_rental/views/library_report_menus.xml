@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="menu_library_reports" model="ir.ui.menu">
+        <field name="action" ref="action_library_report_history"/>
+    </record>
+
+    <function model="ir.ui.menu" name="remove_obsolete_library_report_menus"/>
+</odoo>

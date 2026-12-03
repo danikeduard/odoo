@@ -4,7 +4,7 @@ access_library_book_reader,library.book reader,model_library_book,library_rental
 access_library_copy_librarian,library.copy librarian,model_library_copy,library_rental.group_library_librarian,1,1,1,1
 access_library_copy_reader,library.copy reader,model_library_copy,library_rental.group_library_reader,1,0,0,0
 access_library_member_librarian,library.member librarian,model_library_member,library_rental.group_library_librarian,1,1,1,1
-access_library_member_reader,library.member reader,model_library_member,library_rental.group_library_reader,0,0,0,0
+access_library_member_reader,library.member reader,model_library_member,library_rental.group_library_reader,1,0,0,0
 access_library_loan_librarian,library.loan librarian,model_library_loan,library_rental.group_library_librarian,1,1,1,1
 access_library_loan_reader,library.loan reader,model_library_loan,library_rental.group_library_reader,1,0,0,0
 access_library_return_wizard_librarian,library.return.wizard librarian,model_library_return_wizard,library_rental.group_library_librarian,1,1,1,1
@@ -17,3 +17,6 @@ access_library_circulation_wizard_librarian,library.circulation.wizard librarian
 access_library_circulation_wizard_line_librarian,library.circulation.wizard.line librarian,model_library_circulation_wizard_line,library_rental.group_library_librarian,1,1,1,1
 access_library_loan_line_librarian,library.loan.line librarian,model_library_loan_line,library_rental.group_library_librarian,1,1,1,1
 access_library_loan_line_reader,library.loan.line reader,model_library_loan_line,library_rental.group_library_reader,1,0,0,0
+access_library_report_history_librarian,library.report.history librarian,model_library_report_history,library_rental.group_library_librarian,1,0,1,0
+access_library_report_history_system,library.report.history system administrator,model_library_report_history,base.group_system,1,0,0,1
+access_library_report_wizard_librarian,library.report.wizard librarian,model_library_report_wizard,library_rental.group_library_librarian,1,1,1,1

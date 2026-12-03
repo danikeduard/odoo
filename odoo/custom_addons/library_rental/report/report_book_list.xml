@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_library_lists" model="report.paperformat">
+        <field name="name">Library lists - A4 landscape</field>
+        <field name="default" eval="False"/>
+        <field name="disable_shrinking" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">35</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_spacing">22</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="report_book_list_document">
+        <t t-call="library_rental.external_layout_library">
+            <div class="page">
+                <h2 class="mb-3">Список книг</h2>
+                <table class="table table-sm" style="width:100%; table-layout:fixed;">
+                    <colgroup>
+                        <col style="width:8%;"/>
+                        <col style="width:5%;"/>
+                        <col style="width:33%;"/>
+                        <col style="width:22%;"/>
+                        <col style="width:8%;"/>
+                        <col style="width:12%;"/>
+                        <col style="width:12%;"/>
+                    </colgroup>
+                    <thead style="display: table-header-group;">
+                        <tr style="page-break-inside: avoid;">
+                            <th style="width:8%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Фото</th>
+                            <th style="width:5%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">№</th>
+                            <th style="width:33%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Назва</th>
+                            <th style="width:22%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Автор</th>
+                            <th style="width:8%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Рік</th>
+                            <th style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Всього примірників</th>
+                            <th style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Вільних примірників</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="docs" t-as="book" style="page-break-inside: avoid;">
+                            <td style="width:8%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><img t-if="book.cover_image_128" t-att-src="image_data_uri(book.cover_image_128)" style="max-height:50px; max-width:100%;"/></td>
+                            <td style="width:5%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="book_index + 1"/></td>
+                            <td style="width:33%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="book.name"/></td>
+                            <td style="width:22%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="book.author"/></td>
+                            <td style="width:8%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="book.publish_year or ''"/></td>
+                            <td style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="book.copy_count"/></td>
+                            <td style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="book.available_copy_count"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t t-set="total_copies" t-value="sum(docs.mapped('copy_count'))"/>
+                <p class="mt-3 mb-0">
+                    <strong>Всього книг: </strong><span t-out="len(docs)"/>
+                    <span class="ms-3"><strong>Всього примірників: </strong><span t-out="total_copies"/></span>
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_book_list">
+        <t t-call="web.html_container">
+            <t t-call="library_rental.report_book_list_document"/>
+        </t>
+    </template>
+
+    <record id="action_report_book_list" model="ir.actions.report">
+        <field name="name">Список книг</field>
+        <field name="model">library.book</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">library_rental.report_book_list</field>
+        <field name="report_file">library_rental.report_book_list</field>
+        <field name="binding_model_id" ref="model_library_book"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_library_lists"/>
+    </record>
+</odoo>

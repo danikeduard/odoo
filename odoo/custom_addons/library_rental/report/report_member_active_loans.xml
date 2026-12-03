@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <delete model="ir.ui.view"
+            search="[('key', 'in', ['library_rental.report_member_active_books', 'library_rental.report_member_active_books_document'])]"/>
+
+    <record id="paperformat_active_books" model="report.paperformat">
+        <field name="name">Active reader loans - A4 landscape</field>
+        <field name="default" eval="False"/>
+        <field name="disable_shrinking" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">35</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_spacing">22</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="report_member_active_loans_document">
+        <t t-foreach="docs" t-as="member">
+            <t t-call="library_rental.external_layout_library">
+                <div class="page">
+                    <div class="mb-3">
+                        <h2>Активні видачі читача</h2>
+                        <p class="mb-1">
+                            <strong>Читач: </strong>
+                            <span t-field="member.name"/>
+                        </p>
+                        <p class="mb-0">
+                            <strong>Номер картки: </strong>
+                            <span t-field="member.card_number"/>
+                        </p>
+                    </div>
+                    <t t-set="active_lines"
+                       t-value="member.active_loan_ids.mapped('line_ids').filtered_domain([('is_returned', '=', False)])"/>
+                    <t t-if="active_lines">
+                        <table class="table table-sm" style="width:100%; table-layout:fixed;">
+                            <colgroup>
+                                <col style="width:40%;"/>
+                                <col style="width:16%;"/>
+                                <col style="width:12%;"/>
+                                <col style="width:12%;"/>
+                                <col style="width:10%;"/>
+                                <col style="width:10%;"/>
+                            </colgroup>
+                            <thead style="display: table-header-group;">
+                                <tr style="page-break-inside: avoid;">
+                                    <th style="width:40%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Книга</th>
+                                    <th style="width:16%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Квиток</th>
+                                    <th style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Дата видачі</th>
+                                    <th style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Повернути до</th>
+                                    <th style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Статус</th>
+                                    <th style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Штраф</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="active_lines" t-as="line" style="page-break-inside: avoid;">
+                                    <td style="width:40%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.copy_id.book_id.name"/></td>
+                                    <td style="width:16%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.loan_id.name"/></td>
+                                    <td style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.loan_date"/></td>
+                                    <td style="width:12%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.due_date"/></td>
+                                    <td style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.state"/></td>
+                                    <td style="width:10%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="line.fine_amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="mt-3 mb-3">
+                            <strong>Загальна сума штрафу: </strong>
+                            <span t-field="member.active_fine_total"/>
+                        </p>
+                    </t>
+                    <p t-else="" class="mb-3">Активних видач немає.</p>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_member_active_loans">
+        <t t-call="web.html_container">
+            <t t-call="library_rental.report_member_active_loans_document"/>
+        </t>
+    </template>
+
+    <record id="action_report_member_active_books" model="ir.actions.report">
+        <field name="name">Активні видачі читача</field>
+        <field name="model">library.member</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">library_rental.report_member_active_loans</field>
+        <field name="report_file">library_rental.report_member_active_loans</field>
+        <field name="print_report_name">'Активні_видачі_%s' % (object.card_number or object.id)</field>
+        <field name="binding_model_id" ref="model_library_member"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_active_books"/>
+    </record>
+</odoo>

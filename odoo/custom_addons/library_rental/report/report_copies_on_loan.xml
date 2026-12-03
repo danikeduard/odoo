@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_copies_on_loan" model="report.paperformat">
+        <field name="name">Copies on loan - A4 landscape</field>
+        <field name="default" eval="False"/>
+        <field name="disable_shrinking" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">35</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_spacing">22</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="report_copies_on_loan_document">
+        <t t-call="library_rental.external_layout_library">
+            <div class="page">
+                <t t-set="today_date" t-value="context_timestamp(datetime.datetime.now()).date()"/>
+                <t t-set="loaned_copies" t-value="docs.filtered(lambda c: c.current_due_date)"/>
+                <h2 class="mb-2">Книги на руках зараз</h2>
+                <p class="mb-3">
+                    <strong>Дата формування: </strong>
+                    <span t-out="today_date.strftime('%d.%m.%Y')"/>
+                </p>
+                <t t-if="loaned_copies">
+                    <table class="table table-sm" style="width:100%; table-layout:fixed;">
+                        <colgroup>
+                            <col style="width:4%;"/>
+                            <col style="width:13%;"/>
+                            <col style="width:25%;"/>
+                            <col style="width:18%;"/>
+                            <col style="width:18%;"/>
+                            <col style="width:11%;"/>
+                            <col style="width:11%;"/>
+                        </colgroup>
+                        <thead style="display: table-header-group;">
+                            <tr style="page-break-inside: avoid;">
+                                <th style="width:4%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">№</th>
+                                <th style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Інв. номер</th>
+                                <th style="width:25%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Книга</th>
+                                <th style="width:18%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Автор</th>
+                                <th style="width:18%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Хто тримає</th>
+                                <th style="width:11%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">До коли</th>
+                                <th style="width:11%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="loaned_copies" t-as="copy" style="page-break-inside: avoid;">
+                                <td style="width:4%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="copy_index + 1"/></td>
+                                <td style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="copy.name"/></td>
+                                <td style="width:25%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="copy.book_id.name"/></td>
+                                <td style="width:18%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="copy.book_id.author"/></td>
+                                <td style="width:18%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="copy.current_member_name"/></td>
+                                <td style="width:11%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="copy.current_due_date"/></td>
+                                <td style="width:11%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="'Прострочено' if copy.current_due_date and copy.current_due_date &lt; today_date else 'Видано'"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <t t-set="overdue_count" t-value="len(loaned_copies.filtered(lambda c: c.current_due_date and c.current_due_date &lt; today_date))"/>
+                    <p class="mt-3 mb-0">
+                        <strong>Всього примірників на руках: </strong><span t-out="len(loaned_copies)"/>
+                        <span class="ms-3"><strong>З них прострочено: </strong><span t-out="overdue_count"/></span>
+                    </p>
+                </t>
+                <p t-else="" class="mb-0">Даних немає</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_copies_on_loan">
+        <t t-call="web.html_container">
+            <t t-call="library_rental.report_copies_on_loan_document"/>
+        </t>
+    </template>
+
+    <record id="action_report_copies_on_loan" model="ir.actions.report">
+        <field name="name">Книги на руках зараз</field>
+        <field name="model">library.copy</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">library_rental.report_copies_on_loan</field>
+        <field name="report_file">library_rental.report_copies_on_loan</field>
+        <field name="binding_model_id" ref="model_library_copy"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_copies_on_loan"/>
+    </record>
+</odoo>

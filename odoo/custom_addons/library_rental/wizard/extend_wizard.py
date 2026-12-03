@@ -6,13 +6,35 @@ class LibraryLoanExtendWizard(models.TransientModel):
     _name = "library.loan.extend.wizard"
     _description = "Продовження строку видачі книги"
 
-    line_id = fields.Many2one("library.loan.line", required=True)
-    current_due_date = fields.Date(
-        related="line_id.due_date",
+    line_id = fields.Many2one(
+        "library.loan.line",
+        string="Рядок квитка",
+        required=True,
+    )
+    book_id = fields.Many2one(
+        related="line_id.copy_id.book_id",
+        string="Книга",
         readonly=True,
     )
-    extend_days = fields.Integer(default=7, required=True)
-    new_due_date = fields.Date(required=True)
+    member_id = fields.Many2one(
+        related="line_id.member_id",
+        string="Читач",
+        readonly=True,
+    )
+    current_due_date = fields.Date(
+        related="line_id.due_date",
+        string="Зараз повернути до",
+        readonly=True,
+    )
+    extend_days = fields.Integer(
+        string="Кількість днів продовження",
+        default=7,
+        required=True,
+    )
+    new_due_date = fields.Date(
+        string="Нова дата повернення",
+        required=True,
+    )
 
     @api.model
     def default_get(self, fields_list):

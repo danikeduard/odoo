@@ -6,7 +6,9 @@
         <field name="arch" type="xml">
             <form string="Продовжити строк повернення">
                 <group>
-                    <field name="line_id" readonly="1"/>
+                    <field name="line_id" invisible="1"/>
+                    <field name="book_id" readonly="1"/>
+                    <field name="member_id" readonly="1"/>
                     <field name="current_due_date"/>
                     <field name="extend_days"/>
                     <field name="new_due_date"/>

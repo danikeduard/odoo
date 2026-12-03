@@ -13,7 +13,11 @@ class LibraryReturnWizard(models.TransientModel):
     _name = "library.return.wizard"
     _description = "Оформлення повернення"
 
-    loan_line_id = fields.Many2one("library.loan.line", required=True)
+    loan_line_id = fields.Many2one(
+        "library.loan.line",
+        string="Рядок квитка",
+        required=True,
+    )
     return_date = fields.Date(
         string="Дата повернення",
         required=True,
@@ -21,10 +25,11 @@ class LibraryReturnWizard(models.TransientModel):
     )
     condition_on_return = fields.Selection(
         selection=RETURN_CONDITION_SELECTION,
+        string="Стан примірника",
         required=True,
         default="available",
     )
-    notes = fields.Text()
+    notes = fields.Text(string="Примітки")
 
     @api.model
     def default_get(self, fields_list):
@@ -86,11 +91,15 @@ class LibraryBatchReturnWizardLine(models.TransientModel):
 
     wizard_id = fields.Many2one(
         "library.batch.return.wizard",
+        string="Майстер повернення",
         required=True,
         ondelete="cascade",
     )
     loan_line_id = fields.Many2one(
-        "library.loan.line", required=True, ondelete="restrict"
+        "library.loan.line",
+        string="Рядок квитка",
+        required=True,
+        ondelete="restrict",
     )
     book_id = fields.Many2one(
         related="loan_line_id.copy_id.book_id",

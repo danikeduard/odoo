@@ -56,6 +56,10 @@
                             <control>
                                 <create string="Додати книгу"/>
                             </control>
+                            <field name="book_cover"
+                                   widget="image"
+                                   options="{'size': [40, 40]}"
+                                   string="Обкладинка"/>
                             <field name="copy_id"
                                    domain="[('state', '=', 'available')]"
                                    options="{'no_create': True}"

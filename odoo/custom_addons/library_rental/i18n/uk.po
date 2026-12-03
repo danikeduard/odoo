@@ -1,0 +1,252 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following module:
+# * library_rental
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 00:00+0000\n"
+"PO-Revision-Date: 2026-12-03 00:00+0000\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+
+#: model:ir.model,name:library_rental.model_library_book
+#. module: library_rental
+msgid "Library Book"
+msgstr "Книга"
+
+#: model:ir.model,name:library_rental.model_library_copy
+#. module: library_rental
+msgid "Library Book Copy"
+msgstr "Примірник книги"
+
+#: model:ir.model,name:library_rental.model_library_loan
+#. module: library_rental
+msgid "Library Loan Ticket"
+msgstr "Квиток на видачу"
+
+#: model:ir.model,name:library_rental.model_library_member
+#. module: library_rental
+msgid "Library Member"
+msgstr "Читач"
+
+#: model:ir.model,name:library_rental.model_library_report_history
+#. module: library_rental
+msgid "Library Report History"
+msgstr "Історія звітів бібліотеки"
+
+#: model:ir.model,name:library_rental.model_library_report_wizard
+#. module: library_rental
+msgid "Library Report Wizard"
+msgstr "Майстер формування звітів"
+
+#: model:ir.model,name:library_rental.model_report_library_rental_report_member_active_loans
+#. module: library_rental
+msgid "Reader Active Loans Report"
+msgstr "Звіт про активні видачі читача"
+
+#: model:ir.model,name:library_rental.model_report_library_rental_report_member_list
+#. module: library_rental
+msgid "Member List Report"
+msgstr "Звіт зі списком читачів"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_extend_wizard__line_id
+#. module: library_rental
+msgid "Line"
+msgstr "Рядок квитка"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_extend_wizard__extend_days
+#. module: library_rental
+msgid "Extend Days"
+msgstr "Кількість днів продовження"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_extend_wizard__new_due_date
+#. module: library_rental
+msgid "New Due Date"
+msgstr "Нова дата повернення"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__report_type
+#: model:ir.model.fields,field_description:library_rental.field_library_report_wizard__report_type
+#. module: library_rental
+msgid "Report Type"
+msgstr "Тип звіту"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__report_xmlid
+#. module: library_rental
+msgid "Report Xmlid"
+msgstr "Технічна назва звіту"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__user_id
+#. module: library_rental
+msgid "User"
+msgstr "Хто сформував"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__generated_at
+#. module: library_rental
+msgid "Generated At"
+msgstr "Дата формування"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__member_id
+#. module: library_rental
+msgid "Member"
+msgstr "Читач"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__loan_id
+#. module: library_rental
+msgid "Loan"
+msgstr "Квиток"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__records_count
+#. module: library_rental
+msgid "Records Count"
+msgstr "Кількість записів"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__report_res_ids
+#. module: library_rental
+msgid "Report Res"
+msgstr "ID записів звіту"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__pdf_file
+#. module: library_rental
+msgid "Pdf File"
+msgstr "PDF-звіт"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_report_history__pdf_filename
+#. module: library_rental
+msgid "Pdf Filename"
+msgstr "Ім'я файлу PDF"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_return_wizard__loan_line_id
+#: model:ir.model.fields,field_description:library_rental.field_library_batch_return_wizard_line__loan_line_id
+#: model:ir.model.fields,field_description:library_rental.field_library_circulation_wizard_line__loan_line_id
+#. module: library_rental
+msgid "Loan Line"
+msgstr "Рядок квитка"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_return_wizard__condition_on_return
+#. module: library_rental
+msgid "Condition On Return"
+msgstr "Стан примірника"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_return_wizard__notes
+#. module: library_rental
+msgid "Notes"
+msgstr "Примітки"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_circulation_wizard__pending_issue_count
+#. module: library_rental
+msgid "Pending Issue Count"
+msgstr "Кількість книг до видачі"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_circulation_wizard__open_return_count
+#. module: library_rental
+msgid "Open Return Count"
+msgstr "Кількість книг до повернення"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_circulation_wizard_line__selected_copy_ids
+#. module: library_rental
+msgid "Selected Copy"
+msgstr "Вибрані примірники"
+
+#: model:ir.model.fields,field_description:library_rental.field_res_partner__member_ids
+#. module: library_rental
+msgid "Member Ids"
+msgstr "Профілі читача"
+
+#: model:ir.model.fields,field_description:library_rental.field_res_partner__member_count
+#. module: library_rental
+msgid "Member Count"
+msgstr "Кількість профілів читача"
+
+#: model:ir.model.fields,field_description:library_rental.field_res_partner__is_current_user_partner
+#. module: library_rental
+msgid "Is Current User Partner"
+msgstr "Контакт поточного користувача"
+
+#: model:ir.model.fields,field_description:library_rental.field_res_config_settings__company_id
+#. module: library_rental
+msgid "Company"
+msgstr "Компанія"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_issue_wizard_line__wizard_id
+#: model:ir.model.fields,field_description:library_rental.field_library_batch_return_wizard_line__wizard_id
+#: model:ir.model.fields,field_description:library_rental.field_library_circulation_wizard_line__wizard_id
+#. module: library_rental
+msgid "Wizard"
+msgstr "Майстер"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_member__phone
+#. module: library_rental
+msgid "Phone"
+msgstr "Телефон"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_line__due_date_extension_days
+#. module: library_rental
+msgid "Due Date Extension Days"
+msgstr "Кількість днів продовження"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_line__is_returned
+#. module: library_rental
+msgid "Is Returned"
+msgstr "Книгу повернено"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_member__email
+#: model_terms:ir.ui.view,arch_db:library_rental.report_debtors_document
+#: model_terms:ir.ui.view,arch_db:library_rental.report_member_list_document
+#. module: library_rental
+msgid "Email"
+msgstr "Електронна пошта"
+
+#: model_terms:ir.ui.view,arch_db:library_rental.external_layout_library
+#. module: library_rental
+msgid "Company address block"
+msgstr "Адреса компанії"
+
+#: model_terms:ir.ui.view,arch_db:library_rental.external_layout_library
+#. module: library_rental
+msgid "Company details block"
+msgstr "Дані компанії"
+
+#: model_terms:ir.ui.view,arch_db:library_rental.external_layout_library
+#. module: library_rental
+msgid "Page"
+msgstr "Сторінка"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_book__name
+#. module: library_rental
+msgid "Name"
+msgstr "Назва"
+
+#: model:ir.ui.view,arch_db:library_rental.view_library_loan_extend_wizard_form
+#. module: library_rental
+msgid "Продовжити строк повернення"
+msgstr "Продовжити строк повернення"
+
+#: model_terms:ir.ui.view,arch_db:library_rental.report_loan_ticket_document
+#. module: library_rental
+msgid "Фото"
+msgstr "Фото"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_line__book_cover
+#. module: library_rental
+msgid "Обкладинка"
+msgstr "Обкладинка"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_extend_wizard__book_id
+#. module: library_rental
+msgid "Книга"
+msgstr "Книга"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_extend_wizard__member_id
+#. module: library_rental
+msgid "Читач"
+msgstr "Читач"
+
+#: model:ir.model.fields,field_description:library_rental.field_library_loan_extend_wizard__current_due_date
+#. module: library_rental
+msgid "Зараз повернути до"
+msgstr "Зараз повернути до"

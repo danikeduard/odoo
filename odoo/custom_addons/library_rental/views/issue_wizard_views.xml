@@ -28,9 +28,9 @@
     </record>
     <record id="action_library_issue_wizard" model="ir.actions.act_window">
         <field name="name">Видати книги</field>
-        <field name="res_model">library.circulation.wizard</field>
+        <field name="res_model">library.issue.wizard</field>
         <field name="view_mode">form</field>
-        <field name="view_id" ref="view_library_circulation_wizard_form"/>
+        <field name="view_id" ref="view_library_issue_wizard_form"/>
         <field name="target">current</field>
     </record>
 </odoo>

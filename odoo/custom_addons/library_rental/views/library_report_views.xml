@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_library_report_wizard_form" model="ir.ui.view">
+        <field name="name">library.report.wizard.form</field>
+        <field name="model">library.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Створити звіт">
+                <group>
+                    <field name="report_type"/>
+                    <field name="member_id"
+                           invisible="report_type not in ('member_loan_history', 'member_active_loans')"
+                           required="report_type in ('member_loan_history', 'member_active_loans')"/>
+                    <field name="loan_id"
+                           invisible="report_type != 'loan_ticket'"
+                           required="report_type == 'loan_ticket'"/>
+                    <field name="report_description" readonly="1"/>
+                </group>
+                <footer>
+                    <button name="action_generate"
+                            type="object"
+                            string="Сформувати"
+                            class="btn-primary"/>
+                    <button string="Скасувати" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_library_report_wizard" model="ir.actions.act_window">
+        <field name="name">Створити звіт</field>
+        <field name="res_model">library.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_library_report_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_library_report_history_list" model="ir.ui.view">
+        <field name="name">library.report.history.list</field>
+        <field name="model">library.report.history</field>
+        <field name="arch" type="xml">
+            <list create="0"
+                  edit="0"
+                  delete="0"
+                  default_order="generated_at desc"
+                  js_class="library_report_history_list">
+                <header>
+                    <button name="%(action_library_report_wizard)d"
+                            type="action"
+                            string="Сформувати звіт"
+                            class="btn-primary"
+                            display="always"/>
+                </header>
+                <field name="name" string="Звіт"/>
+                <field name="generated_at" string="Дата формування"/>
+                <field name="report_type" string="Тип звіту"/>
+                <field name="member_id" string="Читач"/>
+                <field name="loan_id" string="Квиток"/>
+                <field name="records_count" string="К-сть записів"/>
+                <field name="user_id" string="Хто сформував"/>
+                <field name="pdf_filename" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_library_report_history_form" model="ir.ui.view">
+        <field name="name">library.report.history.form</field>
+        <field name="model">library.report.history</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_download_pdf"
+                            type="object"
+                            string="Завантажити PDF"
+                            class="btn-primary"
+                            invisible="not pdf_file"/>
+                    <button name="action_generate_again"
+                            type="object"
+                            string="Сформувати знову"
+                            class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="name" readonly="1"/>
+                        <field name="generated_at" string="Дата формування" readonly="1"/>
+                        <field name="report_type" string="Тип звіту" readonly="1"/>
+                        <field name="report_xmlid" readonly="1"/>
+                        <field name="user_id" string="Хто сформував" readonly="1"/>
+                        <field name="member_id" string="Читач" readonly="1"/>
+                        <field name="loan_id" string="Квиток" readonly="1"/>
+                        <field name="records_count" string="К-сть записів" readonly="1"/>
+                        <field name="pdf_filename" readonly="1"/>
+                        <field name="pdf_file"
+                               filename="pdf_filename"
+                               widget="binary"
+                               readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_library_report_history_search" model="ir.ui.view">
+        <field name="name">library.report.history.search</field>
+        <field name="model">library.report.history</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="report_type" string="Тип звіту"/>
+                <field name="user_id" string="Хто сформував"/>
+                <filter name="my_reports"
+                        string="Мої"
+                        domain="[('user_id', '=', uid)]"/>
+                <filter name="today"
+                        string="Сьогодні"
+                        domain="[('generated_at', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00')), ('generated_at', '&lt;', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d 00:00:00'))]"/>
+                <group>
+                    <filter name="group_by_report_type"
+                            string="Типом звіту"
+                            context="{'group_by': 'report_type'}"/>
+                    <filter name="group_by_user"
+                            string="Користувачем"
+                            context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_library_report_history" model="ir.actions.act_window">
+        <field name="name">Історія звітів</field>
+        <field name="res_model">library.report.history</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_library_report_history_search"/>
+    </record>
+</odoo>

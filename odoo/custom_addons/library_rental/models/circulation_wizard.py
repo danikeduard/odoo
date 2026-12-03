@@ -20,8 +20,14 @@ class LibraryCirculationWizard(models.TransientModel):
         string="Обмеження видачі",
         compute="_compute_issue_block_message",
     )
-    pending_issue_count = fields.Integer(compute="_compute_action_counts")
-    open_return_count = fields.Integer(compute="_compute_action_counts")
+    pending_issue_count = fields.Integer(
+        string="Кількість книг до видачі",
+        compute="_compute_action_counts",
+    )
+    open_return_count = fields.Integer(
+        string="Кількість книг до повернення",
+        compute="_compute_action_counts",
+    )
     line_ids = fields.One2many(
         "library.circulation.wizard.line",
         "wizard_id",
@@ -90,7 +96,6 @@ class LibraryCirculationWizard(models.TransientModel):
         company = self.env.company
         max_unpaid_fine = company.library_max_unpaid_fine
         max_open_loans = company.library_max_open_loans
-        today = fields.Date.context_today(self)
         for wizard in self:
             message = False
             if wizard.member_id:
@@ -100,11 +105,7 @@ class LibraryCirculationWizard(models.TransientModel):
                         ("state", "in", ["issued", "overdue"]),
                     ]
                 )
-                if any(line.due_date and line.due_date < today for line in open_lines):
-                    message = _(
-                        "Видачу заблоковано: у читача є прострочені книги. Спочатку поверніть їх."
-                    )
-                elif wizard.unpaid_fine_total > max_unpaid_fine:
+                if wizard.unpaid_fine_total > max_unpaid_fine:
                     message = _(
                         "Видачу заблоковано: несплачений штраф перевищує ліміт %(limit)s.",
                         limit=max_unpaid_fine,
@@ -223,10 +224,16 @@ class LibraryCirculationWizardLine(models.TransientModel):
 
     wizard_id = fields.Many2one(
         "library.circulation.wizard",
+        string="Майстер видачі та повернення",
         required=True,
         ondelete="cascade",
     )
-    loan_line_id = fields.Many2one("library.loan.line", readonly=True, ondelete="restrict")
+    loan_line_id = fields.Many2one(
+        "library.loan.line",
+        string="Рядок квитка",
+        readonly=True,
+        ondelete="restrict",
+    )
     book_id = fields.Many2one("library.book", string="Назва книги")
     copy_id = fields.Many2one(
         "library.copy",
@@ -235,6 +242,7 @@ class LibraryCirculationWizardLine(models.TransientModel):
     )
     selected_copy_ids = fields.Many2many(
         "library.copy",
+        string="Вибрані примірники",
         compute="_compute_selected_copy_ids",
     )
     issue_date = fields.Date(

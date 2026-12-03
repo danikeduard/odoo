@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <delete id="menu_library_issue_books" model="ir.ui.menu"/>
     <menuitem id="menu_library_root" name="Бібліотека" groups="library_rental.group_library_reader,library_rental.group_library_librarian" sequence="10"/>
     <menuitem id="menu_library_books" name="Книги" parent="menu_library_root" action="action_library_book" groups="library_rental.group_library_librarian" sequence="10"/>
     <menuitem id="menu_library_copies" name="Примірники" parent="menu_library_root" action="action_library_copy" groups="library_rental.group_library_librarian" sequence="20"/>

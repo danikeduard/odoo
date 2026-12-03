@@ -37,13 +37,23 @@ class LibraryLoanLine(models.Model):
         string="ПІБ читача",
         readonly=True,
     )
+    member_phone = fields.Char(
+        related="member_id.phone",
+        string="Телефон читача",
+        readonly=True,
+    )
     copy_id = fields.Many2one(
         "library.copy",
-        string="Книга",
+        string="Примірник",
         required=True,
         ondelete="restrict",
         domain=[("state", "=", "available")],
         index=True,
+    )
+    book_cover = fields.Image(
+        string="Обкладинка",
+        related="copy_id.book_id.cover_image_128",
+        readonly=True,
     )
     loan_date = fields.Date(
         string="Дата видачі",
@@ -56,8 +66,18 @@ class LibraryLoanLine(models.Model):
         inverse="_inverse_due_date",
         store=True,
     )
-    due_date_extension_days = fields.Integer(default=0, copy=False, readonly=True)
-    is_returned = fields.Boolean(default=False, readonly=True, copy=False)
+    due_date_extension_days = fields.Integer(
+        string="Кількість днів продовження",
+        default=0,
+        copy=False,
+        readonly=True,
+    )
+    is_returned = fields.Boolean(
+        string="Книгу повернено",
+        default=False,
+        readonly=True,
+        copy=False,
+    )
     return_date = fields.Date(string="Дата повернення")
     fine_calculated_on = fields.Date(
         string="Дата останнього перерахунку",
@@ -87,6 +107,12 @@ class LibraryLoanLine(models.Model):
         string="Несплачений штраф",
         compute="_compute_unpaid_fine_amount",
         store=True,
+    )
+    overdue_days = fields.Integer(
+        string="Днів прострочення",
+        compute="_compute_overdue_days",
+        store=False,
+        compute_sudo=False,
     )
 
     @api.depends("loan_date", "due_date_extension_days")
@@ -153,6 +179,15 @@ class LibraryLoanLine(models.Model):
         for line in self:
             line.unpaid_fine_amount = 0.0 if line.fine_paid else line.fine_amount
 
+    @api.depends("is_returned", "due_date")
+    def _compute_overdue_days(self):
+        today = fields.Date.context_today(self)
+        for line in self:
+            if not line.is_returned and line.due_date and line.due_date < today:
+                line.overdue_days = (today - line.due_date).days
+            else:
+                line.overdue_days = 0
+
     @api.model_create_multi
     def create(self, vals_list):
         migration = self.env.context.get("library_rental_migration")
@@ -189,12 +224,6 @@ class LibraryLoanLine(models.Model):
                         ("state", "in", self.OPEN_STATES),
                     ]
                 )
-                if open_lines.filtered(
-                    lambda line: line.due_date and line.due_date < today
-                ):
-                    raise ValidationError(
-                        _("Видачу заблоковано: у читача є прострочені книги. Спочатку оформіть їх повернення.")
-                    )
                 if member.unpaid_fine_total > max_unpaid_fine:
                     raise ValidationError(
                         _("Видачу заблоковано: несплачений штраф перевищує встановлений ліміт.")
@@ -404,4 +433,3 @@ class LibraryLoanLine(models.Model):
             "Оновлено прострочені рядки квитків: %s", len(overdue_lines)
         )
         return True
-

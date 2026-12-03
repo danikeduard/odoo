@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_debtors_document">
+        <t t-call="library_rental.external_layout_library">
+            <div class="page">
+                <t t-set="today_date" t-value="context_timestamp(datetime.datetime.now()).date()"/>
+                <t t-set="debtors" t-value="docs.filtered(lambda m: m.overdue_fine_total &gt; 0).sorted(key=lambda m: m.overdue_fine_total, reverse=True)"/>
+                <h2 class="mb-2">Боржники по штрафах</h2>
+                <p class="mb-3">
+                    <strong>Дата формування: </strong>
+                    <span t-out="today_date.strftime('%d.%m.%Y')"/>
+                </p>
+                <t t-if="debtors">
+                    <table class="table table-sm" style="width:100%; table-layout:fixed;">
+                        <colgroup>
+                            <col style="width:5%;"/>
+                            <col style="width:27%;"/>
+                            <col style="width:17%;"/>
+                            <col style="width:25%;"/>
+                            <col style="width:13%;"/>
+                            <col style="width:13%;"/>
+                        </colgroup>
+                        <thead style="display: table-header-group;">
+                            <tr style="page-break-inside: avoid;">
+                                <th style="width:5%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">№</th>
+                                <th style="width:27%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">ПІБ</th>
+                                <th style="width:17%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Телефон</th>
+                                <th style="width:25%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Електронна пошта</th>
+                                <th style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Прострочених книг</th>
+                                <th style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;">Сума боргу</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="debtors" t-as="member" style="page-break-inside: avoid;">
+                                <td style="width:5%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-out="member_index + 1"/></td>
+                                <td style="width:27%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="member.name"/></td>
+                                <td style="width:17%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="member.phone"/></td>
+                                <td style="width:25%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="member.email"/></td>
+                                <td style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="member.overdue_books_count"/></td>
+                                <td style="width:13%; word-wrap:break-word; overflow-wrap:anywhere; vertical-align:top; padding:4px;"><span t-field="member.overdue_fine_total"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <t t-set="total_debt" t-value="sum(debtors.mapped('overdue_fine_total'))"/>
+                    <p class="mt-3 mb-0">
+                        <strong>Всього боржників: </strong><span t-out="len(debtors)"/>
+                        <span class="ms-3"><strong>Загальна сума боргу: </strong><span t-out="'%.2f' % total_debt"/></span>
+                    </p>
+                </t>
+                <p t-else="" class="mb-0">Даних немає</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_debtors">
+        <t t-call="web.html_container">
+            <t t-call="library_rental.report_debtors_document"/>
+        </t>
+    </template>
+
+    <record id="action_report_debtors" model="ir.actions.report">
+        <field name="name">Боржники по штрафах</field>
+        <field name="model">library.member</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">library_rental.report_debtors</field>
+        <field name="report_file">library_rental.report_debtors</field>
+        <field name="binding_model_id" ref="model_library_member"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

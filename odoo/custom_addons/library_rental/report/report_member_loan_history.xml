@@ -2,7 +2,7 @@
 <odoo>
     <template id="report_member_loan_history_document">
         <t t-foreach="docs" t-as="member">
-            <t t-call="web.external_layout">
+            <t t-call="library_rental.external_layout_library">
                 <div class="page">
                     <h2>Історія видач читача: <span t-field="member.name"/></h2>
                     <p>

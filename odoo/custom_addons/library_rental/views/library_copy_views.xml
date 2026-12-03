@@ -5,6 +5,7 @@
         <field name="model">library.copy</field>
         <field name="arch" type="xml">
             <list decoration-success="state == 'available'" decoration-danger="state in ('lost', 'damaged')">
+                <field name="book_cover" widget="image" options="{'size': [40, 40]}" string="Обкладинка"/>
                 <field name="book_id"/>
                 <field name="name"/>
                 <field name="state"/>

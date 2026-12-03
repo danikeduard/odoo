@@ -4,14 +4,27 @@ from odoo.exceptions import ValidationError
 
 class LibraryMember(models.Model):
     _name = "library.member"
-    _description = "Library Member"
+    _description = "Читач"
     _order = "name"
     _rec_names_search = ["name", "card_number", "email"]
 
-    name = fields.Char(related="partner_id.name", store=True, readonly=False)
+    name = fields.Char(
+        related="partner_id.name",
+        string="ПІБ",
+        store=True,
+        readonly=False,
+    )
     card_number = fields.Char(string="Номер читацького квитка", required=True)
-    email = fields.Char(related="partner_id.email", readonly=False)
-    phone = fields.Char(related="partner_id.phone", readonly=False)
+    email = fields.Char(
+        related="partner_id.email",
+        string="Електронна пошта",
+        readonly=False,
+    )
+    phone = fields.Char(
+        related="partner_id.phone",
+        string="Телефон",
+        readonly=False,
+    )
     partner_id = fields.Many2one(
         "res.partner",
         string="Контакт",
@@ -25,6 +38,30 @@ class LibraryMember(models.Model):
         copy=False,
     )
     loan_ids = fields.One2many("library.loan", "member_id", string="Видачі")
+    active_loan_ids = fields.Many2many(
+        "library.loan",
+        string="Активні квитки",
+        compute="_compute_active_loan_summary",
+        store=False,
+        compute_sudo=False,
+    )
+    active_loan_count = fields.Integer(
+        string="Кількість активних квитків",
+        compute="_compute_active_loan_summary",
+        store=False,
+        compute_sudo=False,
+    )
+    report_history_count = fields.Integer(
+        string="Кількість сформованих звітів",
+        compute="_compute_report_history_count",
+        groups="library_rental.group_library_librarian",
+    )
+    active_fine_total = fields.Float(
+        string="Штрафи за активними квитками",
+        compute="_compute_active_loan_summary",
+        store=False,
+        compute_sudo=False,
+    )
     unpaid_fine_total = fields.Float(
         string="Загальний несплачений штраф",
         compute="_compute_unpaid_fine_total",
@@ -32,6 +69,18 @@ class LibraryMember(models.Model):
     total_fine = fields.Float(
         string="Загальна сума штрафів",
         compute="_compute_total_fine",
+    )
+    overdue_books_count = fields.Integer(
+        string="Прострочених книг",
+        compute="_compute_overdue_summary",
+        store=False,
+        compute_sudo=False,
+    )
+    overdue_fine_total = fields.Float(
+        string="Сума простроченого боргу",
+        compute="_compute_overdue_summary",
+        store=False,
+        compute_sudo=False,
     )
 
     @api.depends("loan_ids.line_ids.unpaid_fine_amount")
@@ -45,6 +94,88 @@ class LibraryMember(models.Model):
     def _compute_total_fine(self):
         for member in self:
             member.total_fine = sum(member.loan_ids.mapped("total_fine"))
+
+    def _compute_report_history_count(self):
+        history = self.env["library.report.history"]
+        for member in self:
+            member.report_history_count = history.search_count(
+                [("member_id", "=", member.id)]
+            )
+
+    def action_view_report_history(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Історія звітів"),
+            "res_model": "library.report.history",
+            "view_mode": "list,form",
+            "domain": [("member_id", "=", self.id)],
+        }
+
+    @api.depends(
+        "loan_ids.line_ids.is_returned",
+        "loan_ids.line_ids.due_date",
+        "loan_ids.line_ids.fine_amount",
+    )
+    def _compute_overdue_summary(self):
+        today = fields.Date.context_today(self)
+        LoanLine = self.env["library.loan.line"]
+        overdue_lines = (
+            LoanLine.search(
+                [
+                    ("member_id", "in", self.ids),
+                    ("is_returned", "=", False),
+                    ("due_date", "<", today),
+                ]
+            )
+            if self
+            else LoanLine
+        )
+        lines_by_member = {}
+        for line in overdue_lines:
+            member_id = line.member_id.id
+            lines_by_member.setdefault(member_id, LoanLine)
+            lines_by_member[member_id] |= line
+
+        for member in self:
+            member_lines = lines_by_member.get(member.id, LoanLine)
+            member.overdue_books_count = len(member_lines)
+            member.overdue_fine_total = sum(member_lines.mapped("fine_amount"))
+
+    @api.depends("loan_ids.line_ids.is_returned", "loan_ids.total_fine")
+    def _compute_active_loan_summary(self):
+        Loan = self.env["library.loan"]
+        active_loans = Loan.search(
+            [
+                ("member_id", "in", self.ids),
+                ("line_ids.is_returned", "=", False),
+            ]
+        ) if self else Loan
+        loans_by_member = {}
+        for loan in active_loans:
+            member_id = loan.member_id.id
+            loans_by_member.setdefault(member_id, Loan)
+            loans_by_member[member_id] |= loan
+
+        for member in self:
+            member_loans = loans_by_member.get(member.id, Loan)
+            member.active_loan_ids = member_loans
+            member.active_loan_count = len(member_loans)
+            member.active_fine_total = sum(member_loans.mapped("total_fine"))
+
+    def action_view_active_loans(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Активні квитки"),
+            "res_model": "library.loan",
+            "view_mode": "list,form",
+            "domain": [
+                ("member_id", "=", self.id),
+                ("line_ids.is_returned", "=", False),
+            ],
+            "context": {"default_member_id": self.id},
+        }
 
     _card_number_unique = models.Constraint(
         "UNIQUE(card_number)",

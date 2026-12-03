@@ -5,11 +5,13 @@
             <field name="name">Кобзар</field>
             <field name="author">Тарас Шевченко</field>
             <field name="publish_year">1840</field>
+            <field name="cover_image" type="base64" file="library_rental/static/img/covers/kobzar.jpg"/>
         </record>
         <record id="demo_book_2" model="library.book">
             <field name="name">Лісова пісня</field>
             <field name="author">Леся Українка</field>
             <field name="publish_year">1911</field>
+            <field name="cover_image" type="base64" file="library_rental/static/img/covers/lisova_pisnia.jpg"/>
         </record>
         <record id="demo_book_3" model="library.book">
             <field name="name">1984</field>

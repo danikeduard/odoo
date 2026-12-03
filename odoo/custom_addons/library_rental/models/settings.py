@@ -20,6 +20,7 @@ class ResConfigSettings(models.TransientModel):
 
     company_id = fields.Many2one(
         "res.company",
+        string="Компанія",
         required=True,
         default=lambda self: self.env.company,
     )

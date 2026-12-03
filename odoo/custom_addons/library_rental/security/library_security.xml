@@ -23,6 +23,20 @@
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
+    <record id="rule_library_member_reader" model="ir.rule">
+        <field name="name">Читач бачить лише власний профіль</field>
+        <field name="model_id" ref="model_library_member"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('partner_id', '=', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_library_reader'))]"/>
+    </record>
+
+    <record id="rule_library_member_librarian" model="ir.rule">
+        <field name="name">Бібліотекар бачить усіх читачів</field>
+        <field name="model_id" ref="model_library_member"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_library_librarian'))]"/>
+    </record>
+
     <record id="rule_library_loan_reader" model="ir.rule">
         <field name="name">Читач бачить лише свої видачі</field>
         <field name="model_id" ref="model_library_loan"/>
@@ -47,6 +61,13 @@
     <record id="rule_library_loan_line_librarian" model="ir.rule">
         <field name="name">Бібліотекар бачить усі рядки квитків</field>
         <field name="model_id" ref="model_library_loan_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_library_librarian'))]"/>
+    </record>
+
+    <record id="rule_library_report_history_librarian" model="ir.rule">
+        <field name="name">Бібліотекар бачить усю історію звітів</field>
+        <field name="model_id" ref="model_library_report_history"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_library_librarian'))]"/>
     </record>
